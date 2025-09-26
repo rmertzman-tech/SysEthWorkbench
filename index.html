@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Systems Ethics Workbench</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-bg: #f8f9fa;
+            --sidebar-bg: #ffffff;
+            --content-bg: #ffffff;
+            --text-color: #212529;
+            --primary-accent: #28a745; /* Green for this app */
+            --primary-accent-hover: #218838;
+            --border-color: #dee2e6;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+            --ai-tutor-bg: #e9f5e9;
+            --user-message-bg: #ffffff;
+            --ai-message-bg: #f1f3f5;
+            --correct-answer: #d4edda;
+            --incorrect-answer: #f8d7da;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 1rem;
+            box-shadow: 2px 0 5px var(--shadow-color);
+            overflow-y: auto;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+            color: var(--primary-accent);
+            text-align: center;
+        }
+        
+        .sidebar nav {
+            flex-grow: 1;
+        }
+
+        .sidebar nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar nav li {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .sidebar nav li:hover {
+            background-color: #e9ecef;
+        }
+
+        .sidebar nav li.active {
+            background-color: var(--primary-accent);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .sidebar .external-link {
+            margin-top: 2rem;
+            text-align: center;
+        }
+        .sidebar .external-link a {
+            text-decoration: none;
+            color: var(--primary-accent);
+            font-weight: 500;
+        }
+
+        .content {
+            flex-grow: 1;
+            padding: 2rem 3rem;
+            overflow-y: auto;
+        }
+
+        .module { display: none; }
+        .module.active { display: block; }
+
+        h2 {
+            font-size: 2rem;
+            border-bottom: 2px solid var(--primary-accent);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        h3 {
+            font-size: 1.5rem;
+            margin-top: 2rem;
+            color: #343a40;
+        }
+
+        .card {
+            background: var(--content-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .button, button {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            background-color: var(--primary-accent);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: background-color 0.2s ease;
+        }
+        button:hover {
+            background-color: var(--primary-accent-hover);
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        /* Assessment Styles */
+        .question-group {
+            margin-bottom: 2rem;
+        }
+        .question {
+            margin-bottom: 1.5rem;
+        }
+        .question p {
+            font-weight: 500;
+            margin: 0 0 0.5rem 0;
+        }
+        .likert-scale {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .likert-scale label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        /* Wizard Styles */
+        .wizard-container {
+            display: flex;
+            flex-direction: column;
+        }
+        .wizard-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+        .wizard-nav-step {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+        }
+        .wizard-nav-step.active {
+            color: var(--primary-accent);
+            font-weight: 600;
+            border-bottom-color: var(--primary-accent);
+        }
+        .wizard-content {
+            margin-bottom: 1rem;
+        }
+        .wizard-content textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 1rem;
+            font-family: inherit;
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        .wizard-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+        }
+        
+        /* Analysis List Styles */
+        .analysis-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        .analysis-list-item:hover {
+            background-color: #f1f3f5;
+        }
+        .analysis-list-item:last-child {
+            border-bottom: none;
+        }
+        .analysis-list-item .delete-btn {
+            background-color: #dc3545;
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+        }
+
+        /* Modal Styles are same as Navigator */
+        .modal-overlay,.ai-tutor-input,.ai-tutor-chatbox,.chat-message,.user-message,.ai-message,.modal-content,.modal-close-btn,.ai-feature-btn {
+            /* Styles are copied from the previous app for consistency */
+        }
+         .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.5); display: flex; justify-content: center;
+            align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background-color: white; padding: 2rem; border-radius: 8px; width: 90%;
+            max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); position: relative;
+            display: flex; flex-direction: column;
+        }
+        .modal-close-btn {
+            position: absolute; top: 10px; right: 15px; font-size: 1.8rem;
+            font-weight: bold; cursor: pointer; color: #6c757d;
+        }
+        .ai-tutor-chatbox {
+            background-color: white; height: 300px; overflow-y: auto; padding: 1rem;
+            border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 1rem;
+        }
+        #modal-chatbox { height: 40vh; max-height: 500px; }
+        .chat-message {
+            margin-bottom: 1rem; max-width: 85%; display: flex; flex-direction: column;
+        }
+        .chat-message p { padding: 0.75rem 1rem; border-radius: 12px; margin: 0; word-wrap: break-word; }
+        .user-message { margin-left: auto; align-items: flex-end; }
+        .user-message p { background-color: var(--primary-accent); color: white; border-bottom-right-radius: 0; }
+        .ai-message { align-items: flex-start; }
+        .ai-message p { background-color: var(--ai-message-bg); border-bottom-left-radius: 0; }
+        .ai-tutor-input { display: flex; gap: 1rem; }
+        .ai-tutor-input textarea {
+            flex-grow: 1; padding: 0.75rem; border: 1px solid var(--border-color);
+            border-radius: 6px; font-family: inherit; font-size: 1rem; resize: vertical;
+        }
+        .ai-tutor-input button { margin-top: 0; width: auto; flex-shrink: 0; }
+        .ai-feature-btn {
+            background-color: var(--ai-tutor-bg); color: var(--primary-accent); border: 1px solid var(--primary-accent);
+            padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+        }
+        .ai-feature-btn:hover { background-color: var(--primary-accent); color: white; }
+    
+        /* Capability Gym Styles */
+        .gym-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+        .gym-station {
+            text-align: center;
+        }
+        
+        /* Warm-up Quiz Styles */
+        #quiz-container .quiz-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            margin: 0.5rem 0;
+            background-color: #f8f9fa;
+            border: 1px solid var(--border-color);
+            color: var(--text-color); /* FIX: Ensure text is readable */
+        }
+        #quiz-container .quiz-option:hover {
+            background-color: #e9ecef;
+        }
+        #quiz-container .quiz-option.correct {
+            background-color: var(--correct-answer);
+            border-color: #a3cfbb;
+        }
+        #quiz-container .quiz-option.incorrect {
+            background-color: var(--incorrect-answer);
+            border-color: #f5c6cb;
+        }
+        #quiz-feedback {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 6px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <h1>Ethics Workbench</h1>
+            <nav id="main-nav">
+                <ul>
+                    <li data-module="dashboard" class="active">Dashboard</li>
+                    <li data-module="assessment">ATCF Assessment</li>
+                    <li data-module="gym">Capability Gym</li>
+                    <li data-module="weekly">Weekly Check-In</li>
+                    <li data-module="analysis-list">My Analyses</li>
+                </ul>
+            </nav>
+            <div class="external-link">
+                <a href="https://rmertzman-tech.github.io/SchellingLeverage/" id="navigator-link" target="_blank">Review Concepts in Navigator ↗</a>
+            </div>
+        </aside>
+        <main class="content" id="main-content">
+            <!-- Modules will be injected by JS -->
+        </main>
+    </div>
+
+    <div id="ai-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <span id="modal-close-btn" class="modal-close-btn">&times;</span>
+            <h3 id="modal-title">Syd's Insights</h3>
+            <div id="modal-body">
+                 <!-- Content for modal will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- CONSTANTS AND CONFIGURATION ---
+        const API_KEY = "AIzaSyCDi9d-lTladymJwcrQ7HhKQgRh34FmgrE."; // IMPORTANT: PASTE YOUR GEMINI API KEY HERE
+        const appDataKey = 'systemsEthicsWorkbenchData';
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            activeModule: 'dashboard',
+            assessments: [], // Array of assessment results
+            weeklyCheckIns: {}, // { 'week1': 'reflection text', ... }
+            analyses: {}, // { 'uuid': { title: '..', steps: ['...'], lastModified: '...' } }
+            currentAnalysisId: null,
+            currentWizardStep: 0,
+            modal: {
+                isOpen: false,
+                isLoading: false,
+                chatHistory: [],
+                systemPrompt: '',
+                currentQuiz: null
+            }
+        };
+
+        // --- DATA PERSISTENCE ---
+        function saveData() {
+            localStorage.setItem(appDataKey, JSON.stringify(state));
+        }
+
+        function loadData() {
+            const data = localStorage.getItem(appDataKey);
+            if (data) {
+                state = JSON.parse(data);
+                // Ensure state shape is correct after loading
+                state.modal = { isOpen: false, isLoading: false, chatHistory: [], systemPrompt: '', currentQuiz: null };
+                state.currentAnalysisId = null;
+                state.currentWizardStep = 0;
+            }
+        }
+        
+        // --- UI SELECTORS ---
+        const mainContent = document.getElementById('main-content');
+        const mainNav = document.getElementById('main-nav');
+        const modalEl = document.getElementById('ai-modal');
+        const modalTitleEl = document.getElementById('modal-title');
+        const modalBodyEl = document.getElementById('modal-body');
+        const modalCloseBtnEl = document.getElementById('modal-close-btn');
+
+        // --- QUESTIONS DATA ---
+        const assessmentQuestions = {
+            "Domain 1: Temporal Integration": [
+                { id: "TI1-Systems", text: "When facing ethical challenges, I consider interventions across multiple time horizons - immediate actions, medium-term pattern changes, and long-term paradigm shifts." },
+                { id: "TI2-Systems", text: "I recognize when current coordination problems stem from past decisions and design interventions that prevent similar patterns in the future." },
+                { id: "TI3-Leverage", text: "I distinguish between 'busy work' interventions (changing numbers) and transformational interventions (changing paradigms and goals)." },
+                { id: "TI4-Schelling", text: "I can identify when good intentions are creating bad outcomes through system dynamics, even in my own behavior." }
+            ],
+            "Domain 2: Interpersonal Coordination": [
+                { id: "IC1-Attractors", text: "I notice when relationship patterns (conflict, withdrawal, dependency) keep recurring despite everyone's good intentions to change them." },
+                { id: "IC2-Capability", text: "Instead of just telling people what they should do, I help them develop capabilities to coordinate more effectively." },
+                { id: "IC3-System", text: "I create interaction opportunities and relationship structures that make authentic connection and mutual support easier and more natural." }
+            ],
+            "Domain 3: Collective Intelligence": [
+                { id: "CC1-Emergence", text: "I can identify when group problems stem from interaction patterns rather than individual character flaws or intentions." },
+                { id: "CC2-Leverage", text: "I help groups identify whether their coordination challenges require rule changes, information flow changes, or goal/paradigm changes." },
+                { id: "CC3-Capability", text: "I design group processes that build members' coordination capabilities rather than just solving immediate problems for them." }
+            ],
+            "Domain 4: Systems Navigation": [
+                 { id: "SC1-Ethical", text: "I can map ethical challenges onto Meadows's leverage points and choose intervention strategies based on systemic effectiveness rather than just moral urgency." },
+                 { id: "SC2-Schelling", text: "I design institutional changes and coordination protocols that prevent Schelling-type segregation and fragmentation." },
+                 { id: "SC3-Attractor", text: "I work to reshape system attractors (stable patterns) so that ethical outcomes become natural rather than requiring constant moral effort." }
+            ],
+            "Systems Ethics Capability": [
+                { id: "SE1-Recognition", text: "I can identify when ethical problems stem from system dynamics rather than individual moral failures." },
+                { id: "SE2-Diagnosis", text: "I can distinguish between surface symptoms and systemic causes in ethical challenges." },
+                { id: "SE3-Leverage", text: "When facing ethical challenges, I systematically consider intervention options across all 12 of Meadows's leverage points." },
+                { id: "SE4-Capability", text: "I can translate ethical principles ('diversity is good') into specific coordination capabilities ('what skills enable integration?')." },
+                { id: "SE5-Intervention", text: "I design ethical interventions that work with rather than against human psychology and system dynamics." }
+            ]
+        };
+        const capabilityGymDomains = Object.keys(assessmentQuestions);
+        const warmUpQuizzes = {
+            "Domain 1: Temporal Integration": {
+                question: "A project is falling behind schedule. A purely 'temporal integration' approach would prioritize:",
+                options: ["Finding who is to blame for the current delay.", "Working overtime to meet the original deadline at all costs.", "Analyzing how the current delay will impact future project phases and redesigning the timeline.", "Adding more people to the team to speed up the current tasks."],
+                correct: 2,
+                explanation: "Correct! Temporal integration focuses on understanding ripple effects over time, not just solving the immediate problem."
+            },
+            "Domain 2: Interpersonal Coordination": {
+                question: "A teammate is consistently struggling with their part of a task. A strong 'interpersonal coordination' approach would be to:",
+                options: ["Take over their task to ensure it's done correctly.", "Report their poor performance to the team leader.", "Give them a detailed, step-by-step list of instructions to follow.", "Pair them with another teammate to work on the task together, creating a learning opportunity."],
+                correct: 3,
+                explanation: "Exactly! This approach focuses on building capability and improving the system of collaboration, rather than just directing or blaming."
+            },
+            "Domain 3: Collective Intelligence": {
+                question: "Your study group repeatedly has unproductive meetings where everyone talks over each other. A 'collective intelligence' diagnosis would suggest the primary problem is:",
+                options: ["A few members are naturally poor communicators.", "The group lacks a clear process or structure for meetings (e.g., an agenda, a facilitator).", "The subject matter is too difficult for the group.", "Not enough time is being allocated for the meetings."],
+                correct: 1,
+                explanation: "That's it. A systems thinker looks at the process and structure first, as these often create the patterns of behavior we see."
+            },
+            "Domain 4: Systems Navigation": {
+                question: "A campus club is struggling with low attendance at events. A 'systems navigation' approach would focus first on:",
+                options: ["Designing better posters for the next event.", "Understanding the underlying goals of the club and why people should want to attend.", "Sending more email reminders to members.", "Complaining that students are not engaged enough."],
+                correct: 1,
+                explanation: "Correct. A high-leverage intervention addresses the deep-level goals and paradigms, which are more powerful than surface-level changes like posters or reminders."
+            },
+            "Systems Ethics Capability": {
+                question: "Your goal is to create a more 'inclusive' community space. A 'systems ethics capability' approach translates this value into:",
+                options: ["A poster that says 'Everyone is Welcome.'", "A rule that punishes non-inclusive behavior.", "Specific, learnable skills for active listening and facilitating dialogue across differences.", "Hoping that people will just be nicer to each other."],
+                correct: 2,
+                explanation: "Perfect. This shows the shift from stating a value to building the actual skills (capabilities) that allow people to live that value."
+            }
+        };
+
+        const weeklyPrompts = [
+            "This week, how effectively did you identify situations where good intentions were creating bad outcomes through system dynamics?",
+            "This week, when facing coordination challenges, how effectively did you identify high-leverage intervention points rather than just working harder?",
+            "This week, how effectively did you translate ethical values into specific coordination capabilities and practical skills?",
+            "This week, how effectively did you recognize stable system patterns that needed to be changed rather than just individual behaviors?",
+            "This week, how effectively did you design interventions that worked with rather than against human psychology and system dynamics?",
+            "This week, how effectively did you coordinate ethical interventions across individual, group, and institutional levels?",
+            "This week, how effectively did you track whether your interventions were changing system patterns rather than just immediate outcomes?",
+            "This week, how effectively did you integrate systems ethics understanding with personal development and authentic relationship building?"
+        ];
+        
+        const analysisSteps = [
+            "Step 1: Schelling Check", "Step 2: Pattern Recognition", "Step 3: Leverage Point Mapping",
+            "Step 4: Capability Translation", "Step 5: Multi-Scale Integration", "Step 6: Intervention Design",
+            "Step 7: Measurement & Adaptation"
+        ];
+        const analysisStepPrompts = [
+             "Is this a coordination failure? Are good intentions producing bad outcomes? Would traditional moral education be sufficient, or are system dynamics involved?",
+             "What stable patterns keep recurring despite intervention attempts? What's the 'default' this system returns to?",
+             "Consider interventions at the Surface Level (Parameters, Structure), Mid-Level (Rules, Information), and Deep Level (Goals, Paradigms).",
+             "Instead of 'people should do X,' ask 'what capabilities enable people to do X naturally?' What skills are required?",
+             "How do the levels connect? Consider the Individual, Interpersonal, Group, and Institutional capabilities needed.",
+             "What specific changes will reshape the patterns? Design changes that make ethical outcomes easier and more rewarding.",
+             "How will you know if it's working? Track system pattern changes, not just individual behaviors. Measure capability development."
+        ];
+
+        // --- ROUTING / NAVIGATION ---
+        function navigate(moduleId) {
+            state.activeModule = moduleId;
+            if (moduleId !== 'analysis-wizard') {
+                state.currentAnalysisId = null;
+            }
+            render();
+        }
+
+        mainNav.addEventListener('click', (e) => {
+            if (e.target.tagName === 'LI') {
+                navigate(e.target.dataset.module);
+            }
+        });
+
+        // --- AI & MODAL LOGIC ---
+        async function startModalConversation(title, systemPrompt) {
+            state.modal.systemPrompt = systemPrompt;
+            state.modal.chatHistory = [];
+            state.modal.isLoading = true;
+            modalTitleEl.textContent = title;
+            modalEl.style.display = 'flex';
+            renderModalChat(true); // Initial render for chat
+            if (!API_KEY) {
+                addMessageToModalChat('ai', "Error: API Key is missing. Please add your Gemini API key to enable this feature.");
+                state.modal.isLoading = true;
+                renderModalChat();
+                return;
+            }
+            await callModalGeminiAPI(true);
+        }
+
+        async function callModalGeminiAPI(isFirstMessage = false) {
+            state.modal.isLoading = true;
+            renderModalChat();
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+            const payload = isFirstMessage 
+                ? { contents: [{ parts: [{ text: "Start the conversation." }] }], systemInstruction: { parts: [{ text: state.modal.systemPrompt }] } }
+                : { contents: state.modal.chatHistory, systemInstruction: { parts: [{ text: state.modal.systemPrompt }] } };
+            try {
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                const result = await response.json();
+                const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (aiResponse) {
+                    addMessageToModalChat('model', aiResponse);
+                } else {
+                    const errorText = result.promptFeedback ? JSON.stringify(result.promptFeedback) : "Invalid API response.";
+                    throw new Error(errorText);
+                }
+            } catch (error) {
+                console.error("Modal Gemini API failed:", error);
+                addMessageToModalChat('ai', `Sorry, an error occurred. Details: ${error.message}`);
+            } finally {
+                state.modal.isLoading = false;
+                renderModalChat();
+            }
+        }
+
+        function addMessageToModalChat(role, text) {
+            state.modal.chatHistory.push({ role, parts: [{ text }] });
+            renderModalChat();
+        }
+
+        modalCloseBtnEl.addEventListener('click', () => modalEl.style.display = 'none');
+        
+        // --- RENDER FUNCTIONS ---
+        function render() {
+            mainNav.querySelectorAll('li').forEach(li => {
+                li.classList.toggle('active', li.dataset.module === state.activeModule);
+            });
+            
+            switch (state.activeModule) {
+                case 'dashboard': renderDashboard(); break;
+                case 'assessment': renderAssessment(); break;
+                case 'gym': renderCapabilityGym(); break;
+                case 'weekly': renderWeeklyCheckIn(); break;
+                case 'analysis-list': renderAnalysisList(); break;
+                case 'analysis-wizard': renderAnalysisWizard(); break;
+                default: mainContent.innerHTML = `<h2>Module not found</h2>`;
+            }
+        }
+        
+        function renderDashboard() {
+            const latestAssessment = state.assessments[state.assessments.length - 1];
+            mainContent.innerHTML = `
+                <h2>Dashboard</h2>
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <h3>ATCF Assessment</h3>
+                        ${latestAssessment ? '<canvas id="radar-chart"></canvas><button id="interpret-assessment" class="ai-feature-btn" style="width:100%; margin-top:1rem;">✨ Ask Syd to Interpret My Results</button>' : '<p>You haven\'t taken the assessment yet.</p>'}
+                        <button id="nav-to-assessment" style="width:100%; margin-top:1rem;">Take / Retake Assessment</button>
+                    </div>
+                    <div class="card">
+                        <h3>Capability Gym</h3>
+                        <p>Practice and develop your systems ethics skills with AI-powered scenarios.</p>
+                        <button id="nav-to-gym">Enter the Gym</button>
+                    </div>
+                    <div class="card">
+                        <h3>Weekly Check-In</h3>
+                        <p>Complete your weekly reflection on applying these concepts.</p>
+                        <button id="nav-to-weekly">Go to Journal</button>
+                    </div>
+                     <div class="card">
+                        <h3>Export Portfolio</h3>
+                        <p>Download all your assessments, reflections, and analyses into a single text file.</p>
+                        <button id="export-data">Download Portfolio</button>
+                    </div>
+                </div>
+            `;
+
+            if (latestAssessment) {
+                const ctx = document.getElementById('radar-chart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: Object.keys(latestAssessment.scores),
+                        datasets: [{
+                            label: 'Your Scores',
+                            data: Object.values(latestAssessment.scores),
+                            fill: true,
+                            backgroundColor: 'rgba(40, 167, 69, 0.2)',
+                            borderColor: 'rgb(40, 167, 69)',
+                            pointBackgroundColor: 'rgb(40, 167, 69)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgb(40, 167, 69)'
+                        }]
+                    },
+                    options: {
+                        elements: { line: { borderWidth: 3 } },
+                        scales: { r: { suggestedMin: 0, suggestedMax: 5 } }
+                    }
+                });
+                
+                document.getElementById('interpret-assessment').addEventListener('click', () => {
+                    const scoresText = Object.entries(latestAssessment.scores)
+                        .map(([domain, score]) => `${domain}: ${score.toFixed(2)}/5.00`)
+                        .join(', ');
+                    const prompt = `You are Syd, an AI coach. A student just completed their ATCF assessment. Here are their scores: ${scoresText}. 
+                    Your task is to provide a brief, encouraging interpretation (2-3 paragraphs). 
+                    1. Highlight one clear area of strength. 
+                    2. Highlight one potential area for growth. 
+                    3. Ask a Socratic question that prompts them to reflect on why a certain score might be high or low.
+                    4. Recommend a specific 'Capability Gym' workout they could try based on their lowest score.`;
+                    startModalConversation("Interpreting Your Results", prompt);
+                });
+            }
+            
+            document.getElementById('nav-to-assessment').addEventListener('click', () => navigate('assessment'));
+            document.getElementById('nav-to-gym').addEventListener('click', () => navigate('gym'));
+            document.getElementById('nav-to-weekly').addEventListener('click', () => navigate('weekly'));
+            document.getElementById('export-data').addEventListener('click', exportData);
+        }
+
+        function renderAssessment() {
+            let questionsHTML = '';
+            for (const domain in assessmentQuestions) {
+                questionsHTML += `<div class="question-group"><h3>${domain}</h3>`;
+                assessmentQuestions[domain].forEach(q => {
+                    questionsHTML += `
+                        <div class="question" id="${q.id}">
+                            <p>${q.text}</p>
+                            <div class="likert-scale">
+                                ${[1,2,3,4,5].map(val => `
+                                <label>
+                                    <input type="radio" name="${q.id}" value="${val}" required>
+                                    ${val}<br>${{1:'Never', 2:'Rarely', 3:'Sometimes', 4:'Often', 5:'Always'}[val]}
+                                </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                questionsHTML += `</div>`;
+            }
+
+            mainContent.innerHTML = `
+                <h2>ATCF Self-Assessment</h2>
+                <form id="assessment-form">
+                    ${questionsHTML}
+                    <button type="submit">Submit Assessment</button>
+                </form>
+            `;
+            
+            document.getElementById('assessment-form').addEventListener('submit', handleAssessmentSubmit);
+        }
+        
+        function renderCapabilityGym() {
+             mainContent.innerHTML = `
+                <h2>Capability Gym</h2>
+                <div class="card">
+                    <p>Welcome to the Gym! This is where you turn theory into practice. Select a skill area below to start a "workout." You'll begin with a quick warm-up question to frame your thinking, followed by an interactive scenario with Syd, your AI coach.</p>
+                </div>
+                <div class="gym-grid" id="gym-stations">
+                    ${capabilityGymDomains.map(domain => `
+                        <div class="card gym-station">
+                            <h3>${domain}</h3>
+                            <button class="ai-feature-btn" data-domain="${domain}">💪 Start Workout</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            document.getElementById('gym-stations').addEventListener('click', e => {
+                if(e.target.classList.contains('ai-feature-btn')) {
+                    const domain = e.target.dataset.domain;
+                    state.modal.currentQuiz = warmUpQuizzes[domain];
+                    modalTitleEl.textContent = `Gym Warm-up: ${domain}`;
+                    modalEl.style.display = 'flex';
+                    renderModalQuiz();
+                }
+            });
+        }
+
+        function renderWeeklyCheckIn() {
+            const weekOptions = Array.from({length: 16}, (_, i) => `<option value="week${i+1}">Week ${i+1}</option>`).join('');
+
+            mainContent.innerHTML = `
+                <h2>Weekly Check-In Journal</h2>
+                <div class="card">
+                    <label for="week-select" style="font-weight:600; margin-bottom: 0.5rem; display:block;">Select a Check-In Focus:</label>
+                    <select id="week-select" style="width:100%; padding: 0.5rem; font-size: 1rem; margin-bottom: 1rem;">
+                        ${weekOptions}
+                    </select>
+                    <h3 id="weekly-prompt-title"></h3>
+                    <p id="weekly-prompt-text"></p>
+                    <textarea id="weekly-reflection" rows="10" placeholder="Type your reflection here..."></textarea>
+                    <div class="button-group">
+                        <button id="save-reflection">Save Reflection</button>
+                        <button id="get-feedback" class="ai-feature-btn">✨ Get Feedback from Syd</button>
+                    </div>
+                </div>
+            `;
+            
+            const weekSelect = document.getElementById('week-select');
+            const promptTitle = document.getElementById('weekly-prompt-title');
+            const promptText = document.getElementById('weekly-prompt-text');
+            const reflectionText = document.getElementById('weekly-reflection');
+
+            function updateWeeklyView() {
+                const selectedWeekKey = weekSelect.value;
+                const selectedWeekNum = parseInt(selectedWeekKey.replace('week', ''));
+                const promptIndex = (selectedWeekNum - 1) % weeklyPrompts.length;
+                
+                promptTitle.textContent = `Prompt for Week ${selectedWeekNum}`;
+                promptText.textContent = weeklyPrompts[promptIndex];
+                reflectionText.value = state.weeklyCheckIns[selectedWeekKey] || '';
+            }
+
+            weekSelect.addEventListener('change', updateWeeklyView);
+
+            document.getElementById('save-reflection').addEventListener('click', () => {
+                const weekKey = weekSelect.value;
+                state.weeklyCheckIns[weekKey] = reflectionText.value;
+                saveData();
+                alert(`Reflection for ${weekKey.replace('week', 'Week ')} saved!`);
+            });
+            
+            document.getElementById('get-feedback').addEventListener('click', () => {
+                const reflection = reflectionText.value;
+                const prompt = promptText.textContent;
+                if(!reflection.trim()){
+                    alert("Please write a reflection before getting feedback.");
+                    return;
+                }
+                const systemPrompt = `You are Syd, a supportive AI tutor. The user has written a reflection based on the prompt: "${prompt}". Their reflection is: "${reflection}". 
+                Your task is to provide constructive feedback. Do not judge their experience. Instead, ask one insightful, Socratic question that encourages them to think more deeply about their reflection or connect it to a specific systems thinking concept (like leverage points or attractors). Keep your feedback positive and encouraging.`;
+                startModalConversation("Reflection Feedback", systemPrompt);
+            });
+
+            updateWeeklyView();
+        }
+        
+        function renderAnalysisList() {
+            let listHTML = '<p>You have no saved analyses.</p>';
+            if (Object.keys(state.analyses).length > 0) {
+                listHTML = Object.entries(state.analyses).map(([id, analysis]) => `
+                    <div class="analysis-list-item" data-id="${id}">
+                        <div>
+                            <strong>${analysis.title || 'Untitled Analysis'}</strong><br>
+                            <small>Last modified: ${new Date(analysis.lastModified).toLocaleString()}</small>
+                        </div>
+                        <button class="delete-btn" data-id="${id}">Delete</button>
+                    </div>
+                `).join('');
+            }
+            
+            mainContent.innerHTML = `
+                <h2>My Analyses</h2>
+                <button id="start-new-analysis">Start a New Analysis</button>
+                <div class="card" id="analyses-container">${listHTML}</div>
+            `;
+            
+            document.getElementById('start-new-analysis').addEventListener('click', startNewAnalysis);
+            document.getElementById('analyses-container').addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-btn')) {
+                    e.stopPropagation();
+                    if (confirm('Are you sure you want to delete this analysis?')) {
+                        delete state.analyses[e.target.dataset.id];
+                        saveData();
+                        render();
+                    }
+                } else if (e.target.closest('.analysis-list-item')) {
+                    state.currentAnalysisId = e.target.closest('.analysis-list-item').dataset.id;
+                    state.currentWizardStep = 0;
+                    navigate('analysis-wizard');
+                }
+            });
+        }
+
+        function renderAnalysisWizard() {
+            const analysis = state.analyses[state.currentAnalysisId];
+            if (!analysis) { navigate('dashboard'); return; }
+
+            const navHTML = analysisSteps.map((step, index) => 
+                `<div class="wizard-nav-step ${index === state.currentWizardStep ? 'active' : ''}">${step}</div>`
+            ).join('');
+            
+            mainContent.innerHTML = `
+                <h2>Analysis: <input type="text" id="analysis-title" value="${analysis.title || ''}" placeholder="Enter a title for your analysis"></h2>
+                <div class="wizard-container card">
+                    <div class="wizard-nav">${navHTML}</div>
+                    <div class="wizard-content">
+                        <h3>${analysisSteps[state.currentWizardStep]}</h3>
+                        <p>${analysisStepPrompts[state.currentWizardStep]}</p>
+                        <textarea id="wizard-textarea" placeholder="Type your analysis for this step...">${analysis.steps[state.currentWizardStep] || ''}</textarea>
+                        <button class="ai-feature-btn" id="wizard-ai-coach">✨ Get help from Syd</button>
+                    </div>
+                    <div class="wizard-actions">
+                        <button id="wizard-prev" ${state.currentWizardStep === 0 ? 'disabled' : ''}>Previous</button>
+                        <button id="wizard-next" ${state.currentWizardStep === analysisSteps.length - 1 ? 'disabled' : ''}>Next</button>
+                    </div>
+                </div>
+            `;
+            
+            const titleInput = document.getElementById('analysis-title');
+            const textarea = document.getElementById('wizard-textarea');
+
+            titleInput.addEventListener('input', (e) => {
+                analysis.title = e.target.value;
+                analysis.lastModified = new Date().toISOString();
+                saveData();
+            });
+
+            textarea.addEventListener('input', (e) => {
+                analysis.steps[state.currentWizardStep] = e.target.value;
+                analysis.lastModified = new Date().toISOString();
+                saveData();
+            });
+
+            document.getElementById('wizard-prev').addEventListener('click', () => {
+                if (state.currentWizardStep > 0) {
+                    state.currentWizardStep--;
+                    render();
+                }
+            });
+            
+            document.getElementById('wizard-next').addEventListener('click', () => {
+                if (state.currentWizardStep < analysisSteps.length - 1) {
+                    state.currentWizardStep++;
+                    render();
+                }
+            });
+
+            document.getElementById('wizard-ai-coach').addEventListener('click', () => {
+                const currentStepText = analysis.steps[state.currentWizardStep] || "I haven't written anything yet.";
+                const prompt = `You are 'Syd, the Systems Guide,' a Socratic AI tutor. The user is working on a problem analysis and is on "${analysisSteps[state.currentWizardStep]}". Their current thoughts are: "${currentStepText}". Your task is to help them deepen their thinking for this specific step. Ask one insightful, guiding question that prompts them to elaborate or consider a new angle. Do not give them the answer.`;
+                startModalConversation(`Coaching: ${analysisSteps[state.currentWizardStep]}`, prompt);
+            });
+        }
+        
+        function renderModalChat(isChat = false) {
+            if (isChat) {
+                 modalBodyEl.innerHTML = `
+                    <div class="modal-chat-container">
+                        <div class="ai-tutor-chatbox" id="modal-chatbox"></div>
+                        <div class="ai-tutor-input" id="modal-input-container">
+                            <textarea id="modal-ai-input" placeholder="Respond to Syd..." rows="2"></textarea>
+                            <button id="modal-ai-send-btn">Send</button>
+                        </div>
+                    </div>`;
+                const modalChatbox = document.getElementById('modal-chatbox');
+                const modalInput = document.getElementById('modal-ai-input');
+                const modalSendBtn = document.getElementById('modal-ai-send-btn');
+                
+                modalChatbox.innerHTML = '';
+                state.modal.chatHistory.forEach(message => {
+                    const role = message.role === 'model' || message.role === 'ai' ? 'ai' : 'user';
+                    const messageEl = document.createElement('div');
+                    messageEl.className = `chat-message ${role}-message`;
+                    let htmlContent = message.parts[0].text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    messageEl.innerHTML = `<p>${htmlContent}</p>`;
+                    modalChatbox.appendChild(messageEl);
+                });
+                if (state.modal.isLoading) {
+                    const loadingEl = document.createElement('div');
+                    loadingEl.className = 'chat-message ai-message';
+                    loadingEl.innerHTML = `<p>Syd is thinking...</p>`;
+                    modalChatbox.appendChild(loadingEl);
+                }
+                modalChatbox.scrollTop = modalChatbox.scrollHeight;
+                modalSendBtn.disabled = state.modal.isLoading;
+                modalInput.disabled = state.modal.isLoading;
+
+                modalSendBtn.onclick = () => {
+                    const userInput = modalInput.value.trim();
+                    if (userInput && !state.modal.isLoading) {
+                        addMessageToModalChat('user', userInput);
+                        modalInput.value = '';
+                        callModalGeminiAPI();
+                    }
+                };
+                modalInput.onkeydown = (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); modalSendBtn.click(); }
+                };
+            }
+        }
+
+        function renderModalQuiz() {
+            const quiz = state.modal.currentQuiz;
+            if (!quiz) return;
+
+            modalBodyEl.innerHTML = `
+                <div id="quiz-container">
+                    <p><strong>Warm-up:</strong> ${quiz.question}</p>
+                    <div id="quiz-options">
+                        ${quiz.options.map((opt, i) => `<button class="quiz-option" data-index="${i}">${opt}</button>`).join('')}
+                    </div>
+                    <div id="quiz-feedback" style="display:none;"></div>
+                    <button id="continue-to-ai" style="display:none; margin-top: 1rem;">Continue to AI Scenario</button>
+                </div>
+            `;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const continueBtn = document.getElementById('continue-to-ai');
+
+            optionsContainer.addEventListener('click', e => {
+                if (e.target.classList.contains('quiz-option')) {
+                    const selectedIndex = parseInt(e.target.dataset.index);
+                    optionsContainer.querySelectorAll('.quiz-option').forEach((btn, i) => {
+                        btn.disabled = true;
+                        if (i === quiz.correct) btn.classList.add('correct');
+                        else if (i === selectedIndex) btn.classList.add('incorrect');
+                    });
+                    feedbackEl.style.display = 'block';
+                    feedbackEl.style.backgroundColor = selectedIndex === quiz.correct ? 'var(--correct-answer)' : 'var(--incorrect-answer)';
+                    feedbackEl.textContent = quiz.explanation;
+                    continueBtn.style.display = 'block';
+                }
+            });
+
+            continueBtn.addEventListener('click', () => {
+                const domain = modalTitleEl.textContent.replace('Gym Warm-up: ', '');
+                const prompt = `You are 'Syd, the Systems Guide,' a Socratic AI tutor. The student wants to practice the skill of "${domain}".
+                    
+                    Your process is as follows:
+                    1.  Generate a short, challenging, real-world scenario (2-3 sentences) where this skill would be crucial.
+                    2.  After presenting the scenario, ask an insightful, open-ended question that prompts the student to apply a specific principle from that domain.
+                    3.  Listen to the user's response. Validate their thinking. Then, gently guide them to be more specific or to consider the problem from a different angle, always ending with a question.
+                    4.  **Scaffolding Rule:** If the user seems stuck or says they don't know after 2-3 exchanges, provide a hint or a multiple-choice question to help them.
+                    5.  **Reveal and Connect Rule:** If you provide a direct answer or concept (like "Gantt Chart"), you MUST immediately explain *why* it's a powerful tool for the domain being discussed (e.g., "...which is a great tool for Temporal Integration because it maps dependencies over time.").
+                    
+                    Your primary goal is to guide the student to imagine themselves taking concrete, systems-aware actions.`;
+                startModalConversation(`Gym: ${domain}`, prompt);
+            });
+        }
+
+
+        // --- HANDLERS & ACTIONS ---
+        function handleAssessmentSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const newResult = {
+                date: new Date().toISOString(),
+                scores: {}
+            };
+            let totalScores = {};
+            let questionCounts = {};
+
+            for (const domain in assessmentQuestions) {
+                totalScores[domain] = 0;
+                questionCounts[domain] = assessmentQuestions[domain].length;
+                assessmentQuestions[domain].forEach(q => {
+                    totalScores[domain] += parseInt(formData.get(q.id) || 0);
+                });
+            }
+            
+            for (const domain in totalScores) {
+                newResult.scores[domain] = totalScores[domain] / questionCounts[domain];
+            }
+            
+            state.assessments.push(newResult);
+            saveData();
+            alert('Assessment Submitted!');
+            navigate('dashboard');
+        }
+
+        function startNewAnalysis() {
+            const newId = `analysis_${Date.now()}`;
+            state.analyses[newId] = {
+                id: newId,
+                title: 'Untitled Analysis',
+                steps: Array(analysisSteps.length).fill(''),
+                lastModified: new Date().toISOString()
+            };
+            state.currentAnalysisId = newId;
+            state.currentWizardStep = 0;
+            saveData();
+            navigate('analysis-wizard');
+        }
+        
+        function exportData() {
+            let content = "My Systems Ethics Portfolio\n";
+            content += "============================\n\n";
+
+            content += "ATCF ASSESSMENT RESULTS\n------------------------\n";
+            if(state.assessments.length > 0) {
+                state.assessments.forEach((assessment, i) => {
+                    content += `\nAssessment #${i+1} (Taken on: ${new Date(assessment.date).toLocaleDateString()})\n`;
+                    for(const [domain, score] of Object.entries(assessment.scores)) {
+                        content += `- ${domain}: ${score.toFixed(2)} / 5.00\n`;
+                    }
+                });
+            } else { content += "No assessments taken.\n"; }
+
+            content += "\n\nWEEKLY CHECK-IN REFLECTIONS\n------------------------------\n";
+            if(Object.keys(state.weeklyCheckIns).length > 0) {
+                 for(let i=0; i < 16; i++) { // Changed to 16
+                    const weekKey = `week${i+1}`;
+                    if(state.weeklyCheckIns[weekKey]) {
+                        const promptIndex = i % weeklyPrompts.length;
+                        content += `\nPrompt for Week ${i+1}: ${weeklyPrompts[promptIndex]}\n`;
+                        content += `Response: ${state.weeklyCheckIns[weekKey]}\n`;
+                    }
+                }
+            } else { content += "No reflections saved.\n"; }
+
+            content += "\n\n7-STEP ANALYSES\n--------------------\n";
+            if(Object.keys(state.analyses).length > 0) {
+                Object.values(state.analyses).forEach(analysis => {
+                    content += `\n\nAnalysis Title: ${analysis.title}\n`;
+                    content += `Last Modified: ${new Date(analysis.lastModified).toLocaleString()}\n`;
+                    content += "--------------------\n";
+                    analysis.steps.forEach((stepContent, i) => {
+                        content += `\n${analysisSteps[i]}\n`;
+                        content += `${stepContent || '(No content for this step)'}\n`;
+                    });
+                });
+            } else { content += "No analyses created.\n"; }
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const anchor = document.createElement('a');
+anchor.download = 'Systems_Ethics_Portfolio.txt';
+            anchor.href = window.URL.createObjectURL(blob);
+            anchor.click();
+            window.URL.revokeObjectURL(anchor.href);
+        }
+        
+        // --- INITIALIZATION ---
+        function init() {
+            loadData();
+            render();
+        }
+
+        init();
+    });
+    </script>
+</body>
+</html>
+
